@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deenasty auto take</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 24px 16px 60px;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 960px;
+    }
+    .header {
+      margin-bottom: 20px;
+    }
+    .header h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+    }
+    .header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .grid-top {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 780px) {
+      .grid-top { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 16px;
+      color: #e2e8f0;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      margin-top: 12px;
+    }
+    input[type="file"], select, input[type="number"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    video {
+      width: 100%;
+      max-height: 360px;
+      background: #000;
+      border-radius: 10px;
+      display: block;
+    }
+    .btn {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      color: #fff;
+      background: var(--primary);
+      margin-top: 14px;
+      transition: 0.15s;
+    }
+    .btn:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn:disabled { background: #475569; cursor: not-allowed; }
+    .btn-success { background: var(--success); }
+    .btn-success:hover:not(:disabled) { background: #059669; }
+    .btn-warn { background: var(--warn); color: #0f172a; }
+    .btn-sm {
+      width: auto;
+      padding: 6px 10px;
+      font-size: 12px;
+      margin-top: 0;
+      border-radius: 8px;
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover { background: #334155; }
+    .status-box {
+      margin-top: 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #93c5fd;
+    }
+    .status-box.error { color: #f87171; }
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-pill {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .stat-pill strong {
+      color: #fff;
+      font-size: 15px;
+    }
+    .group-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .group-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .group-title {
+      font-weight: 700;
+      font-size: 15px;
+      color: #60a5fa;
+    }
+    .take-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      margin-bottom: 8px;
+    }
+    .take-item.selected {
+      border-color: var(--success);
+      background: rgba(16, 185, 129, 0.1);
+    }
+    .take-item.fail {
+      border-color: rgba(239, 68, 68, 0.4);
+      opacity: 0.65;
+    }
+    .take-left {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      flex: 1;
+    }
+    .take-left input[type="checkbox"] {
+      margin-top: 4px;
+      transform: scale(1.2);
+      cursor: pointer;
+    }
+    .take-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-right: 6px;
+    }
+    .badge-best { background: var(--success); color: #052e16; }
+    .badge-fail { background: var(--danger); color: #fff; }
+    .badge-alt { background: #334155; color: #e2e8f0; }
+    .take-text {
+      font-size: 14px;
+      color: #f1f5f9;
+      margin-bottom: 4px;
+    }
+    .take-reason {
+      font-size: 12px;
+      color: #94a3b8;
+      font-style: italic;
+    }
+    .take-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .time-edit {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .time-edit input {
+      width: 68px;
+      padding: 4px 6px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    @media (max-width: 600px) {
+      .action-row { grid-template-columns: 1fr; }
+    }
+    .export-result {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--success);
+      display: none;
+    }
+    .export-result a {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 11px 18px;
+      background: var(--success);
+      color: #fff;
+      text-decoration: none;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .progress-wrap {
+      width: 100%;
+      height: 10px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+      display: none;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--success);
+      transition: width 0.15s;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🎬 Deenasty auto take</h1>
+      <p>Upload 1 video mentah berisi banyak take berulang & bagian gagal — AI pilihkan take terbaik dan gabung jadi 1 video utuh.</p>
+    </div>
+
+    <div class="grid-top">
+      <div class="card">
+        <h2>1. Pilih Video Mentah & Analisis AI</h2>
+        <label>Upload Video Mentah (.mp4, .mov, .webm)</label>
+        <input type="file" id="videoInput" accept="video/*" onchange="handleFileSelect(event)" />
+
+        <label>Pilih Model AI Analisis</label>
+        <select id="modelSelect">
+          <option value="gemini-2.5-flash">Gemini 2.5 Flash (Cepat & Akurat)</option>
+          <option value="gemini-2.5-pro">Gemini 2.5 Pro (Analisis Mendalam)</option>
+        </select>
+
+        <button id="analyzeBtn" class="btn" onclick="analyzeVideo()" disabled>
+          ✨ Analisis & Pilih Take Terbaik Otomatis
+        </button>
+        <div id="statusBox" class="status-box"></div>
+      </div>
+
+      <div class="card">
+        <h2>Preview Video</h2>
+        <video id="videoPlayer" controls playsinline></video>
+        <div style="margin-top:10px; font-size:12px; color:var(--muted);" id="videoInfo">
+          Belum ada video dipilih.
+        </div>
+      </div>
+    </div>
+
+    <div id="workspaceSection" style="display:none;">
+      <div class="stats-bar">
+        <div class="stat-pill">Take Terpilih: <strong id="selectedCount">0</strong> segmen</div>
+        <div class="stat-pill">Estimasi Durasi Jadi: <strong id="totalSelectedDur">0.0s</strong></div>
+        <div class="stat-pill">Durasi Mentah: <strong id="rawDurDisplay">0.0s</strong></div>
+      </div>
+
+      <div id="segmentsContainer"></div>
+
+      <div class="card">
+        <h2>3. Putar Rangkaian & Export Jadi 1 Video</h2>
+        <p style="margin:0 0 10px; font-size:13px; color:var(--muted);">
+          Saat export dijalankan, aplikasi akan memutar hanya potongan terpilih secara berurutan dan merekamnya menjadi 1 file video baru siap download.
+        </p>
+
+        <div class="action-row">
+          <button id="previewSeqBtn" class="btn btn-warn" onclick="previewSequence()">
+            ▶️ Preview Rangkaian Terpilih
+          </button>
+          <button id="exportBtn" class="btn btn-success" onclick="exportMergedVideo()">
+            🎞️ Potong & Gabung Jadi 1 Video
+          </button>
+        </div>
+
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <div id="exportStatus" class="status-box"></div>
+
+        <div class="export-result" id="exportResult">
+          <div style="font-weight:600; color:#34d399;">✅ Video gabungan selesai dibuat!</div>
+          <video id="finalVideoPlayer" controls style="margin-top:10px; max-height:300px;"></video>
+          <a id="downloadFinalBtn" download="deenasty-auto-take.webm">⬇️ Download Video Hasil Gabungan</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="renderCanvas" style="display:none;"></canvas>
+
+  <script>
+    let videoFile = null;
+    let videoDuration = 0;
+    let segments = [];
+    let isPreviewing = false;
+    let isExporting = false;
+    let stopPlaybackFlag = false;
+
+    const videoPlayer = document.getElementById('videoPlayer');
+
+    function handleFileSelect(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      videoFile = file;
+      const url = URL.createObjectURL(file);
+      videoPlayer.src = url;
+      videoPlayer.onloadedmetadata = () => {
+        videoDuration = videoPlayer.duration || 0;
+        document.getElementById('videoInfo').textContent =
+          `File: ${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB) • Durasi: ${videoDuration.toFixed(1)} detik`;
+        document.getElementById('rawDurDisplay').textContent = `${videoDuration.toFixed(1)}s`;
+        document.getElementById('analyzeBtn').disabled = false;
+        setStatus('Video siap dianalisis. Klik tombol biru untuk mulai deteksi take otomatis.');
+      };
+    }
+
+    function setStatus(msg, isError = false) {
+      const box = document.getElementById('statusBox');
+      box.textContent = msg;
+      box.className = isError ? 'status-box error' : 'status-box';
+    }
+
+    async function extractCompressedWavBase64(file) {
+      const arrayBuffer = await file.arrayBuffer();
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const decoded = await audioCtx.decodeAudioData(arrayBuffer);
+
+      const targetRate = 8000;
+      const offlineCtx = new OfflineAudioContext(1, Math.ceil(decoded.duration * targetRate), targetRate);
+      const source = offlineCtx.createBufferSource();
+      source.buffer = decoded;
+      source.connect(offlineCtx.destination);
+      source.start(0);
+
+      const rendered = await offlineCtx.startRendering();
+      const channelData = rendered.getChannelData(0);
+
+      const numSamples = channelData.length;
+      const wavBuffer = new ArrayBuffer(44 + numSamples * 2);
+      const view = new DataView(wavBuffer);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + numSamples * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, targetRate, true);
+      view.setUint32(28, targetRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, numSamples * 2, true);
+
+      let offset = 44;
+      for (let i = 0; i < numSamples; i++) {
+        let s = Math.max(-1, Math.min(1, channelData[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+        offset += 2;
+      }
+
+      const bytes = new Uint8Array(wavBuffer);
+      let binary = '';
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+
+    async function analyzeVideo() {
+      if (!videoFile) return;
+      const btn = document.getElementById('analyzeBtn');
+      const modelName = document.getElementById('modelSelect').value;
+
+      btn.disabled = true;
+      btn.textContent = '⏳ Mengekstrak audio dari video...';
+      setStatus('Sedang memisahkan audio ringan dari video di browser...');
+
+      try {
+        const audioBase64 = await extractCompressedWavBase64(videoFile);
+        const approxSizeKB = Math.round((audioBase64.length * 3) / 4 / 1024);
+
+        if (approxSizeKB > 4100) {
+          throw new Error(`Ukuran audio terkompresi (${approxSizeKB} KB) melebihi batas upload 4.1 MB. Coba potong video mentah menjadi bagian lebih pendek (maks. ±3-4 menit per proses).`);
+        }
+
+        btn.textContent = '🤖 AI sedang memilah take terbaik...';
+        setStatus(`Mengirim audio (${approxSizeKB} KB) ke AI untuk mendeteksi pengulangan take & membuang bagian gagal...`);
+
+        const response = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            audioBase64,
+            mimeType: 'audio/wav',
+            modelName,
+            totalDuration: videoDuration
+          })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || 'Gagal menganalisis video.');
+        }
+
+        segments = (data.segments || []).map((seg, idx) => ({
+          ...seg,
+          id: seg.id || idx + 1,
+          start: Math.max(0, Number(seg.start) || 0),
+          end: Math.min(videoDuration, Number(seg.end) || 0),
+          selected: Boolean(seg.selected) && !seg.is_fail
+        }));
+
+        if (!segments.length) {
+          throw new Error('Tidak ditemukan segmen ucapan yang jelas di video ini.');
+        }
+
+        document.getElementById('workspaceSection').style.display = 'block';
+        renderSegments();
+        setStatus(`Selesai! Ditemukan ${segments.length} segmen. AI sudah memilihkan take terbaik untuk tiap bagian.`);
+      } catch (err) {
+        setStatus('Error: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✨ Analisis & Pilih Take Terbaik Otomatis';
+      }
+    }
+
+    function renderSegments() {
+      const container = document.getElementById('segmentsContainer');
+      container.innerHTML = '';
+
+      const groupsMap = new Map();
+      segments.forEach((seg, index) => {
+        const key = seg.is_fail ? 'fail_group' : `g_${seg.group_id}`;
+        if (!groupsMap.has(key)) {
+          groupsMap.set(key, {
+            title: seg.is_fail
+              ? '🗑️ Bagian Gagal / Tidak Jelas / Kosong (Otomatis Dibuang)'
+              : `Bagian ${seg.group_id}: ${seg.group_label || 'Kelompok Take'}`,
+            isFailGroup: seg.is_fail,
+            items: []
+          });
+        }
+        groupsMap.get(key).items.push({ seg, index });
+      });
+
+      groupsMap.forEach((group) => {
+        const groupDiv = document.createElement('div');
+        groupDiv.className = 'group-box';
+
+        const header = document.createElement('div');
+        header.className = 'group-header';
+        header.innerHTML = `<div class="group-title">${group.title}</div>`;
+        groupDiv.appendChild(header);
+
+        group.items.forEach(({ seg, index }) => {
+          const dur = Math.max(0, seg.end - seg.start).toFixed(1);
+          const itemDiv = document.createElement('div');
+          itemDiv.className = `take-item ${seg.selected ? 'selected' : ''} ${seg.is_fail ? 'fail' : ''}`;
+
+          let badgeHtml = '';
+          if (seg.selected) {
+            badgeHtml = `<span class="badge badge-best">TERPILIH</span>`;
+          } else if (seg.is_fail) {
+            badgeHtml = `<span class="badge badge-fail">FAIL / BUANG</span>`;
+          } else {
+            badgeHtml = `<span class="badge badge-alt">Take Cadangan</span>`;
+          }
+
+          itemDiv.innerHTML = `
+            <div class="take-left">
+              <input type="checkbox" ${seg.selected ? 'checked' : ''} onchange="toggleSelect(${index}, this.checked)" />
+              <div>
+                <div class="take-meta">
+                  ${badgeHtml}
+                  <strong>Take #${seg.take_number || index + 1}</strong> • Durasi: <strong>${dur}s</strong>
+                </div>
+                <div class="take-text">"${seg.transcript || '(Tanpa dialog jelas)'}"</div>
+                ${seg.reason ? `<div class="take-reason">${seg.reason}</div>` : ''}
+                <div class="time-edit">
+                  Mulai: <input type="number" step="0.1" value="${seg.start.toFixed(2)}" onchange="updateTime(${index}, 'start', this.value)" /> dtk
+                  &nbsp;•&nbsp;
+                  Selesai: <input type="number" step="0.1" value="${seg.end.toFixed(2)}" onchange="updateTime(${index}, 'end', this.value)" /> dtk
+                </div>
+              </div>
+            </div>
+            <div class="take-actions">
+              <button class="btn btn-outline btn-sm" onclick="playSingleSegment(${index})">▶️ Tes</button>
+            </div>
+          `;
+          groupDiv.appendChild(itemDiv);
+        });
+
+        container.appendChild(groupDiv);
+      });
+
+      updateStats();
+    }
+
+    function toggleSelect(index, checked) {
+      segments[index].selected = checked;
+      renderSegments();
+    }
+
+    function updateTime(index, field, val) {
+      const num = parseFloat(val);
+      if (isNaN(num)) return;
+      if (field === 'start') {
+        segments[index].start = Math.max(0, Math.min(num, segments[index].end - 0.1));
+      } else {
+        segments[index].end = Math.min(videoDuration, Math.max(num, segments[index].start + 0.1));
+      }
+      updateStats();
+    }
+
+    function updateStats() {
+      const chosen = segments.filter(s => s.selected && s.end > s.start);
+      const totalDur = chosen.reduce((acc, s) => acc + (s.end - s.start), 0);
+      document.getElementById('selectedCount').textContent = chosen.length;
+      document.getElementById('totalSelectedDur').textContent = `${totalDur.toFixed(1)}s`;
+    }
+
+    function playSingleSegment(index) {
+      stopPlaybackFlag = true;
+      const seg = segments[index];
+      videoPlayer.currentTime = seg.start;
+      videoPlayer.play();
+
+      const checker = setInterval(() => {
+        if (videoPlayer.currentTime >= seg.end || videoPlayer.paused) {
+          videoPlayer.pause();
+          clearInterval(checker);
+        }
+      }, 60);
+    }
+
+    function waitSegmentEnd(endTime) {
+      return new Promise((resolve) => {
+        const tick = () => {
+          if (stopPlaybackFlag || videoPlayer.currentTime >= endTime || videoPlayer.ended) {
+            resolve();
+          } else {
+            requestAnimationFrame(tick);
+          }
+        };
+        requestAnimationFrame(tick);
+      });
+    }
+
+    async function previewSequence() {
+      const chosen = segments.filter(s => s.selected && s.end > s.start);
+      if (!chosen.length) {
+        alert('Pilih minimal 1 take terlebih dahulu.');
+        return;
+      }
+
+      if (isPreviewing) {
+        stopPlaybackFlag = true;
+        videoPlayer.pause();
+        isPreviewing = false;
+        document.getElementById('previewSeqBtn').textContent = '▶️ Preview Rangkaian Terpilih';
+        return;
+      }
+
+      isPreviewing = true;
+      stopPlaybackFlag = false;
+      const btn = document.getElementById('previewSeqBtn');
+      btn.textContent = '⏹️ Hentikan Preview';
+
+      for (let i = 0; i < chosen.length; i++) {
+        if (stopPlaybackFlag) break;
+        const seg = chosen[i];
+        videoPlayer.currentTime = seg.start;
+        await videoPlayer.play();
+        await waitSegmentEnd(seg.end);
+      }
+
+      videoPlayer.pause();
+      isPreviewing = false;
+      btn.textContent = '▶️ Preview Rangkaian Terpilih';
+    }
+
+    async function exportMergedVideo() {
+      const chosen = segments.filter(s => s.selected && s.end > s.start);
+      if (!chosen.length) {
+        alert('Pilih minimal 1 take terlebih dahulu.');
+        return;
+      }
+      if (isExporting) return;
+
+      isExporting = true;
+      stopPlaybackFlag = false;
+
+      const exportBtn = document.getElementById('exportBtn');
+      const exportStatus = document.getElementById('exportStatus');
+      const progressWrap = document.getElementById('progressWrap');
+      const progressBar = document.getElementById('progressBar');
+      const exportResult = document.getElementById('exportResult');
+
+      exportBtn.disabled = true;
+      exportResult.style.display = 'none';
+      progressWrap.style.display = 'block';
+      progressBar.style.width = '0%';
+      exportStatus.className = 'status-box';
+      exportStatus.textContent = 'Menyiapkan perekam video gabungan... Jangan tutup tab ini sampai selesai.';
+
+      try {
+        const canvas = document.getElementById('renderCanvas');
+        canvas.width = videoPlayer.videoWidth || 720;
+        canvas.height = videoPlayer.videoHeight || 1280;
+        const ctx = canvas.getContext('2d');
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const sourceNode = audioCtx.createMediaElementSource(videoPlayer);
+        const destNode = audioCtx.createMediaStreamDestination();
+        sourceNode.connect(destNode);
+        sourceNode.connect(audioCtx.destination);
+
+        const canvasStream = canvas.captureStream(30);
+        const combinedStream = new MediaStream([
+          ...canvasStream.getVideoTracks(),
+          ...destNode.stream.getAudioTracks()
+        ]);
+
+        const mimeOptions = [
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm'
+        ];
+        const supportedMime = mimeOptions.find(m => MediaRecorder.isTypeSupported(m)) || '';
+        const recorder = new MediaRecorder(combinedStream, supportedMime ? { mimeType: supportedMime } : {});
+        const chunks = [];
+
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+
+        const recordingStopped = new Promise((resolve) => {
+          recorder.onstop = resolve;
+        });
+
+        let drawActive = true;
+        function drawFrame() {
+          if (!drawActive) return;
+          if (!videoPlayer.paused && !videoPlayer.ended) {
+            ctx.drawImage(videoPlayer, 0, 0, canvas.width, canvas.height);
+          }
+          requestAnimationFrame(drawFrame);
+        }
+
+        recorder.start(100);
+        drawFrame();
+
+        for (let i = 0; i < chosen.length; i++) {
+          const seg = chosen[i];
+          exportStatus.textContent = `Merekam segmen ${i + 1} dari ${chosen.length} ("${(seg.transcript || '').slice(0, 40)}...")`;
+          progressBar.style.width = `${Math.round((i / chosen.length) * 100)}%`;
+
+          videoPlayer.currentTime = seg.start;
+          await new Promise(r => {
+            const onSeeked = () => {
+              videoPlayer.removeEventListener('seeked', onSeeked);
+              r();
+            };
+            videoPlayer.addEventListener('seeked', onSeeked);
+          });
+
+          await videoPlayer.play();
+          await waitSegmentEnd(seg.end);
+          videoPlayer.pause();
+        }
+
+        drawActive = false;
+        progressBar.style.width = '100%';
+        recorder.stop();
+        await recordingStopped;
+
+        const finalBlob = new Blob(chunks, { type: supportedMime || 'video/webm' });
+        const finalUrl = URL.createObjectURL(finalBlob);
+
+        document.getElementById('finalVideoPlayer').src = finalUrl;
+        document.getElementById('downloadFinalBtn').href = finalUrl;
+        exportResult.style.display = 'block';
+        exportStatus.textContent = 'Selesai! Video gabungan sudah siap diputar dan di-download di bawah.';
+      } catch (err) {
+        exportStatus.className = 'status-box error';
+        exportStatus.textContent = 'Gagal menggabungkan video: ' + err.message;
+      } finally {
+        isExporting = false;
+        exportBtn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
