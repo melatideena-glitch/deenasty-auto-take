@@ -13,14 +13,22 @@ export default async function handler(req, res) {
       audioBase64,
       mimeType = 'audio/wav',
       modelName = 'gemini-3.5-flash-lite',
-      totalDuration = 0
+      totalDuration = 0,
+      targetDuration = 0
     } = req.body || {};
 
     if (!audioBase64) {
       return res.status(400).json({ error: 'Data audio tidak ditemukan.' });
     }
 
-    const prompt = `Kamu adalah asisten editor video profesional. Tugasmu menganalisis rekaman audio mentah dari seorang konten kreator (total durasi video: ${totalDuration.toFixed(2)} detik) yang berisi banyak percobaan/take berulang, jeda hening, dan bagian gagal (fail/ngelantur/tidak jelas).
+    const targetInstruction =
+      Number(targetDuration) > 0
+        ? `Target durasi total video gabungan yang diinginkan kreator adalah sekitar ${Number(targetDuration).toFixed(1)} detik (tidak harus saklek persis, cukup mendekati target tersebut secara wajar dan tetap menjaga kalimat utuh tanpa terpotong di tengah). Jika durasi keseluruhan terlalu panjang melebihi target, prioritaskan take yang lebih ringkas/lancar atau seleksi bagian yang paling inti.`
+        : `Tidak ada batas target durasi khusus; pilih satu take terbaik di setiap kelompok kalimat yang valid.`;
+
+    const prompt = `Kamu adalah asisten editor video profesional. Tugasmu menganalisis rekaman audio mentah dari seorang konten kreator (total durasi video: ${Number(totalDuration).toFixed(2)} detik) yang berisi banyak percobaan/take berulang, jeda hening, dan bagian gagal (fail/ngelantur/tidak jelas).
+
+${targetInstruction}
 
 Lakukan langkah berikut secara teliti:
 1. Identifikasi setiap segmen ucapan dari awal sampai akhir audio dengan waktu mulai (start) dan waktu selesai (end) dalam satuan DETIK (angka desimal akurat, misal 1.25). Beri sedikit margin 0.15 detik sebelum suara mulai dan sesudah suara selesai agar potongan tidak terpotong kasar.
