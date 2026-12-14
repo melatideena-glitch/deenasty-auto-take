@@ -80,6 +80,11 @@
       border-radius: 10px;
       font-size: 14px;
     }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
     video {
       width: 100%;
       max-height: 360px;
@@ -144,6 +149,29 @@
     .stat-pill strong {
       color: #fff;
       font-size: 15px;
+    }
+    .target-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    .target-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .target-controls input {
+      width: 110px;
+      padding: 7px 10px;
+      font-size: 13px;
     }
     .group-box {
       background: var(--card);
@@ -299,12 +327,20 @@
         <label>Upload Video Mentah (.mp4, .mov, .webm)</label>
         <input type="file" id="videoInput" accept="video/*" onchange="handleFileSelect(event)" />
 
-        <label>Pilih Model AI Analisis</label>
-        <select id="modelSelect">
-          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Cepat & Hemat)</option>
-          <option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
-          <option value="gemini-3.5-pro">Gemini 3.5 Pro</option>
-        </select>
+        <div class="row-2">
+          <div>
+            <label>Pilih Model AI Analisis</label>
+            <select id="modelSelect">
+              <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Cepat & Hemat)</option>
+              <option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
+              <option value="gemini-3.5-pro">Gemini 3.5 Pro</option>
+            </select>
+          </div>
+          <div>
+            <label>Target Durasi (detik, opsional)</label>
+            <input type="number" id="targetSecondsInput" min="0" step="1" placeholder="Misal: 120 (2 menit)" onchange="syncTargetFromSeconds(this.value)" />
+          </div>
+        </div>
 
         <button id="analyzeBtn" class="btn" onclick="analyzeVideo()" disabled>
           ✨ Analisis & Pilih Take Terbaik Otomatis
@@ -325,7 +361,18 @@
       <div class="stats-bar">
         <div class="stat-pill">Take Terpilih: <strong id="selectedCount">0</strong> segmen</div>
         <div class="stat-pill">Estimasi Durasi Jadi: <strong id="totalSelectedDur">0.0s</strong></div>
+        <div class="stat-pill" id="targetDiffPill" style="display:none;">Target: <strong id="targetInfoText">-</strong></div>
         <div class="stat-pill">Durasi Mentah: <strong id="rawDurDisplay">0.0s</strong></div>
+      </div>
+
+      <div class="target-bar">
+        <div style="font-size:13px; color:var(--muted);">
+          🎯 <strong>Paskan Mendekati Target Durasi</strong> (tidak saklek, pilih kombinasi take terbaik terdekat)
+        </div>
+        <div class="target-controls">
+          <input type="number" id="adjustTargetInput" min="1" step="1" placeholder="Detik (mis. 120)" />
+          <button class="btn btn-outline btn-sm" onclick="fitToTargetDuration()">⚖️ Sesuaikan Pilihan</button>
+        </div>
       </div>
 
       <div id="segmentsContainer"></div>
@@ -370,6 +417,12 @@
     let stopPlaybackFlag = false;
 
     const videoPlayer = document.getElementById('videoPlayer');
+
+    function syncTargetFromSeconds(val) {
+      const adj = document.getElementById('adjustTargetInput');
+      if (adj) adj.value = val;
+      updateStats();
+    }
 
     function handleFileSelect(e) {
       const file = e.target.files?.[0];
@@ -450,6 +503,7 @@
       if (!videoFile) return;
       const btn = document.getElementById('analyzeBtn');
       const modelName = document.getElementById('modelSelect').value;
+      const targetDuration = parseFloat(document.getElementById('targetSecondsInput').value) || 0;
 
       btn.disabled = true;
       btn.textContent = '⏳ Mengekstrak audio dari video...';
@@ -473,7 +527,8 @@
             audioBase64,
             mimeType: 'audio/wav',
             modelName,
-            totalDuration: videoDuration
+            totalDuration: videoDuration,
+            targetDuration
           })
         });
 
@@ -501,6 +556,11 @@
           throw new Error('Tidak ditemukan segmen ucapan yang jelas di video ini.');
         }
 
+        if (targetDuration > 0) {
+          document.getElementById('adjustTargetInput').value = targetDuration;
+          fitToTargetDuration(true);
+        }
+
         document.getElementById('workspaceSection').style.display = 'block';
         renderSegments();
         setStatus(`Selesai! Ditemukan ${segments.length} segmen. AI sudah memilihkan take terbaik untuk tiap bagian.`);
@@ -510,6 +570,107 @@
         btn.disabled = false;
         btn.textContent = '✨ Analisis & Pilih Take Terbaik Otomatis';
       }
+    }
+
+    // Menyesuaikan pilihan take (selain fail) agar total durasi mendekati target tanpa memotong di tengah kalimat
+    function fitToTargetDuration(silent = false) {
+      const target = parseFloat(document.getElementById('adjustTargetInput').value);
+      if (!target || target <= 0) {
+        if (!silent) alert('Masukkan target durasi dalam detik terlebih dahulu, misal 120.');
+        return;
+      }
+
+      const validIndices = segments
+        .map((s, idx) => ({ s, idx }))
+        .filter(({ s }) => !s.is_fail && s.end > s.start);
+
+      if (!validIndices.length) return;
+
+      // Kelompokkan indeks valid berdasarkan group_id
+      const byGroup = new Map();
+      validIndices.forEach(({ s, idx }) => {
+        const gid = s.group_id ?? idx;
+        if (!byGroup.has(gid)) byGroup.set(gid, []);
+        byGroup.get(gid).push(idx);
+      });
+
+      // Reset semua pilihan terlebih dahulu
+      segments.forEach(s => { s.selected = false; });
+
+      // Pilih satu kandidat terbaik per grup terlebih dahulu
+      const chosenByGroup = [];
+      byGroup.forEach((idxs, gid) => {
+        const bestIdx = idxs.find(i => segments[i].selected) ?? idxs[0];
+        chosenByGroup.push({ gid, idx: bestIdx, candidates: idxs });
+      });
+
+      const durOf = (idx) => Math.max(0, segments[idx].end - segments[idx].start);
+      let currentTotal = chosenByGroup.reduce((sum, item) => sum + durOf(item.idx), 0);
+
+      // Jika total melebihi target, coba tukar ke kandidat lain di grup yang lebih singkat atau lepaskan grup paling akhir jika masih jauh di atas target
+      if (currentTotal > target) {
+        for (const item of chosenByGroup) {
+          let bestAlt = item.idx;
+          let bestDiff = Math.abs(currentTotal - target);
+
+          for (const altIdx of item.candidates) {
+            if (altIdx === item.idx) continue;
+            const newTotal = currentTotal - durOf(item.idx) + durOf(altIdx);
+            const diff = Math.abs(newTotal - target);
+            if (diff < bestDiff) {
+              bestDiff = diff;
+              bestAlt = altIdx;
+            }
+          }
+
+          if (bestAlt !== item.idx) {
+            currentTotal = currentTotal - durOf(item.idx) + durOf(bestAlt);
+            item.idx = bestAlt;
+          }
+        }
+
+        // Jika masih lebih panjang dan selisihnya besar, nonaktifkan segmen dari belakang selama membuat total lebih dekat ke target
+        for (let i = chosenByGroup.length - 1; i >= 0; i--) {
+          const item = chosenByGroup[i];
+          const withoutItemTotal = currentTotal - durOf(item.idx);
+          if (withoutItemTotal > 0 && Math.abs(withoutItemTotal - target) < Math.abs(currentTotal - target)) {
+            currentTotal = withoutItemTotal;
+            item.active = false;
+          } else {
+            item.active = true;
+          }
+        }
+      } else {
+        // Jika masih kurang dari target, coba tukar ke kandidat yang lebih panjang jika membuat lebih dekat ke target
+        for (const item of chosenByGroup) {
+          let bestAlt = item.idx;
+          let bestDiff = Math.abs(currentTotal - target);
+
+          for (const altIdx of item.candidates) {
+            if (altIdx === item.idx) continue;
+            const newTotal = currentTotal - durOf(item.idx) + durOf(altIdx);
+            const diff = Math.abs(newTotal - target);
+            if (diff < bestDiff) {
+              bestDiff = diff;
+              bestAlt = altIdx;
+            }
+          }
+
+          if (bestAlt !== item.idx) {
+            currentTotal = currentTotal - durOf(item.idx) + durOf(bestAlt);
+            item.idx = bestAlt;
+          }
+          item.active = true;
+        }
+      }
+
+      chosenByGroup.forEach(item => {
+        if (item.active !== false) {
+          segments[item.idx].selected = true;
+        }
+      });
+
+      renderSegments();
     }
 
     function renderSegments() {
@@ -605,6 +766,18 @@
       const totalDur = chosen.reduce((acc, s) => acc + (s.end - s.start), 0);
       document.getElementById('selectedCount').textContent = chosen.length;
       document.getElementById('totalSelectedDur').textContent = `${totalDur.toFixed(1)}s`;
+
+      const targetVal = parseFloat(document.getElementById('adjustTargetInput')?.value || document.getElementById('targetSecondsInput')?.value);
+      const diffPill = document.getElementById('targetDiffPill');
+      const diffText = document.getElementById('targetInfoText');
+      if (targetVal > 0 && diffPill && diffText) {
+        const diff = totalDur - targetVal;
+        const sign = diff >= 0 ? '+' : '';
+        diffText.textContent = `${targetVal.toFixed(0)}s (${sign}${diff.toFixed(1)}s)`;
+        diffPill.style.display = 'inline-block';
+      } else if (diffPill) {
+        diffPill.style.display = 'none';
+      }
     }
 
     function playSingleSegment(index) {
