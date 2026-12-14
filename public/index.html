@@ -397,8 +397,8 @@
       const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       const decoded = await audioCtx.decodeAudioData(arrayBuffer);
 
-      const targetRate = 8000;
-      const offlineCtx = new OfflineAudioContext(1, Math.ceil(decoded.duration * targetRate), targetRate);
+      const targetRate = 6000;
+      const offlineCtx = new OfflineAudioContext(1, Math.max(1, Math.ceil(decoded.duration * targetRate)), targetRate);
       const source = offlineCtx.createBufferSource();
       source.buffer = decoded;
       source.connect(offlineCtx.destination);
@@ -458,8 +458,8 @@
         const audioBase64 = await extractCompressedWavBase64(videoFile);
         const approxSizeKB = Math.round((audioBase64.length * 3) / 4 / 1024);
 
-        if (approxSizeKB > 4100) {
-          throw new Error(`Ukuran audio terkompresi (${approxSizeKB} KB) melebihi batas upload 4.1 MB. Coba potong video mentah menjadi bagian lebih pendek (maks. ±3-4 menit per proses).`);
+        if (approxSizeKB > 3400) {
+          throw new Error(`Ukuran audio terkompresi (${approxSizeKB} KB) terlalu besar untuk batas upload request. Coba potong video mentah menjadi bagian lebih pendek.`);
         }
 
         btn.textContent = '🤖 AI sedang memilah take terbaik...';
@@ -476,9 +476,16 @@
           })
         });
 
-        const data = await response.json();
+        const rawText = await response.text();
+        let data;
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          throw new Error(rawText || `Respons server tidak valid (HTTP ${response.status}).`);
+        }
+
         if (!response.ok) {
-          throw new Error(data.error || 'Gagal menganalisis video.');
+          throw new Error(data.error || `Gagal menganalisis video (HTTP ${response.status}).`);
         }
 
         segments = (data.segments || []).map((seg, idx) => ({
