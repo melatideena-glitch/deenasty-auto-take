@@ -12,7 +12,7 @@ export default async function handler(req, res) {
     const {
       audioBase64,
       mimeType = 'audio/wav',
-      modelName = 'gemini-2.5-flash',
+      modelName = 'gemini-3.5-flash-lite',
       totalDuration = 0
     } = req.body || {};
 
